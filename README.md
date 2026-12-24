@@ -81,10 +81,6 @@ Credit goes to its author and the Bluetooth maintainers.
 ## Scope and safety
 
 - These tools are for devices you own or are authorized to test.
-- Nothing here modifies hearing devices or bypasses authentication. It works
-  on PC-side Bluetooth, kernel and audio plumbing.
-- No vendor application binaries, proprietary keys, device serial numbers,
-  cloud credentials or personal capture logs are included.
 - ASHA is a Bluetooth SIG specification. This is an independent
   interoperability project and is not affiliated with or endorsed by any
   hearing-device vendor or Bluetooth SIG.
