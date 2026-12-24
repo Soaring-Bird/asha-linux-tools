@@ -2,9 +2,7 @@
 
 This repository is a small public subset of an independent, own-device
 interoperability toolkit for **ASHA** (Audio Streaming for Hearing Aids) on
-Linux. It contains userspace streaming and diagnostic tools. It does not
-include vendor application code, extracted keys, cloud tokens, session state,
-or raw device captures.
+Linux. It contains userspace streaming and diagnostic tools.
 
 ## Contents
 
