@@ -1,0 +1,99 @@
+# ASHA Linux streaming and HCI diagnostics
+
+This repository is a small public subset of an independent, own-device
+interoperability toolkit for **ASHA** (Audio Streaming for Hearing Aids) on
+Linux. It contains userspace streaming and diagnostic tools. It does not
+include vendor application code, extracted keys, cloud tokens, session state,
+or raw device captures.
+
+## Contents
+
+| Path | What it does |
+|---|---|
+| `asha/asha_stream.py` | Streams a file or test tone over BlueZ's ASHA `MediaTransport1` using G.722 packets at a 20 ms cadence. Supports optional raw-HCI link tuning and a CI-oriented `--nucleus` preset. |
+| `asha/asha_live_bridge.py` | Captures a PipeWire null-sink monitor, encodes G.722, and writes an ASHA transport with a credit-aware writer. Requires `--address`. |
+| `asha/g722_enc.c` | Small libavcodec helper that emits one 160-byte G.722 frame per 20 ms input frame with low latency. |
+| `asha/le_audio_play.sh` | LE Audio single-sink ASE workaround using BlueZ and PipeWire. Set `HA_ADDR` to the device address. |
+| `tools/check_inflight.py` | Standalone btsnoop analyzer for peak in-flight HCI ACL/ISO packets and NOCP gaps. |
+
+## Requirements
+
+- Linux with BlueZ ASHA support and a working ASHA `MediaTransport1`.
+- PipeWire and WirePlumber for the live bridge and LE Audio helper.
+- Python 3 with PyGObject (`gi`, `Gio`, `GLib`) for the ASHA tools.
+- `ffmpeg` with the `adpcm_g722` encoder, or the optional native helper.
+- Root for raw-HCI link tuning such as `--nucleus` and the DLE or
+  connection-parameter helpers.
+- For the native G.722 helper, a C compiler and FFmpeg development headers
+  (`libavcodec` and `libavutil`).
+
+## Build and run
+
+```bash
+gcc -O2 -o asha/g722_enc asha/g722_enc.c \
+  $(pkg-config --cflags --libs libavcodec libavutil)
+chmod +x asha/asha_stream.py asha/asha_live_bridge.py asha/le_audio_play.sh
+
+# List BlueZ ASHA transports
+python3 asha/asha_stream.py --list
+
+# Stream a test tone or a file
+python3 asha/asha_stream.py --tone 3
+sudo python3 asha/asha_stream.py --nucleus --volume 100 song.mp3
+
+# Stream a PipeWire sink monitor through the credit-aware bridge
+python3 asha/asha_live_bridge.py --address AA:BB:CC:DD:EE:FF \
+  --target ha_asha_bridge.monitor
+
+# LE Audio single-sink workaround
+HA_ADDR=AA:BB:CC:DD:EE:FF ./asha/le_audio_play.sh song.wav
+
+# Analyze an HCI capture
+python3 tools/check_inflight.py capture.btsnoop
+```
+
+The raw-HCI paths are local link-layer experiments, so treat them as optional
+and verify the resulting parameters with `btmon` instead of assuming a request
+was applied. `--nucleus` is an empirical CI-oriented preset that requests a
+20 ms interval, latency 10, CE 3.75 ms, DLE 251, 2M PHY and a longer pre-roll.
+Other ASHA devices may need different flags.
+
+## Kernel note
+
+Long single-device streams can hit a separate Linux kernel issue in which
+`L2CAP_LE_CREDITS` PDUs with signalling identifier `0x00` are dropped. The
+upstream fix is bluetooth-next commit `215f422f72f0`; check that your kernel
+contains it. The `artu72/asha-binaural-linux` project has the related kernel
+and PipeWire patch work.
+
+## Related work and independent discovery
+
+The `L2CAP_LE_CREDITS` identifier-0 credit stall has also been documented
+independently in
+[artu72/asha-binaural-linux](https://github.com/artu72/asha-binaural-linux).
+We found the L2CAP behavior independently while testing a single ASHA device
+with this toolkit, and no code or data from that repository was used here. We
+do not claim to be first to report the kernel bug. That project is the right
+place for paired or binaural PipeWire and kernel patch work; this repository
+focuses on the userspace ASHA streamer and bridge plus HCI diagnostics.
+
+The kernel fix was merged upstream as bluetooth-next commit `215f422f72f0`.
+Credit goes to its author and the Bluetooth maintainers.
+
+## Scope and safety
+
+- These tools are for devices you own or are authorized to test.
+- Nothing here modifies hearing devices or bypasses authentication. It works
+  on PC-side Bluetooth, kernel and audio plumbing.
+- No vendor application binaries, proprietary keys, device serial numbers,
+  cloud credentials or personal capture logs are included.
+- ASHA is a Bluetooth SIG specification. This is an independent
+  interoperability project and is not affiliated with or endorsed by any
+  hearing-device vendor or Bluetooth SIG.
+
+Portions of the analysis and code were developed with AI assistance and tested
+on real hardware.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

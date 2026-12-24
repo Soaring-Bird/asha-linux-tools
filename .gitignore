@@ -1,0 +1,32 @@
+# Local device/session state and credentials
+*_tokens.json
+*_state.json
+*_secret*
+*_key*
+session_key*
+broadcast_key*
+atlas/
+spapi_handshake/
+
+# Captures, logs, and decoded/private data
+*.btsnoop
+*.log
+*.bin
+*.dec
+*_decoded.json
+*_report.txt
+*_read_results*
+*_dump_all*
+*_discovered_handles*
+ci_battery_voltage_log.json
+hearing_tracker_tis.json
+
+# Build artifacts and local environment
+__pycache__/
+*.py[cod]
+*.tmp
+*.bak*
+venv/
+.venv/
+asha/g722_enc
+ilspycmd/
