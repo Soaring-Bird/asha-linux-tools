@@ -13,6 +13,7 @@ Linux. It contains userspace streaming and diagnostic tools.
 | `asha/g722_enc.c` | Small libavcodec helper that emits one 160-byte G.722 frame per 20 ms input frame with low latency. |
 | `asha/le_audio_play.sh` | LE Audio single-sink ASE workaround using BlueZ and PipeWire. Set `HA_ADDR` to the device address. |
 | `tools/check_inflight.py` | Standalone btsnoop analyzer for peak in-flight HCI ACL/ISO packets and NOCP gaps. |
+| `tools/check_cadence.py` | Standalone btsnoop analyzer for per handle ASHA audio TX gaps, paired NOCP completions, LE credit returns, and credit waits. |
 
 ## Requirements
 
@@ -48,6 +49,9 @@ HA_ADDR=AA:BB:CC:DD:EE:FF ./asha/le_audio_play.sh song.wav
 
 # Analyze an HCI capture
 python3 tools/check_inflight.py capture.btsnoop
+
+# Analyze ASHA audio/NOCP/credit cadence
+python3 tools/check_cadence.py capture.btsnoop
 ```
 
 The raw-HCI paths are local link-layer experiments, so treat them as optional
@@ -55,6 +59,22 @@ and verify the resulting parameters with `btmon` instead of assuming a request
 was applied. `--nucleus` is an empirical CI-oriented preset that requests a
 20 ms interval, latency 10, CE 3.75 ms, DLE 251, 2M PHY and a longer pre-roll.
 Other ASHA devices may need different flags.
+
+## Two link cadence diagnostics
+
+`tools/check_cadence.py` prints, per ACL handle, ASHA audio TX gap statistics,
+paired NOCP completion counts and spacing, LE Flow Control Credit returns, and
+how many >25 ms audio gaps resume within 5 ms after a credit return. It accepts
+btmon monitor captures and H4 captures.
+
+On RTL8852BE-VT captures with two equal 20 ms links and DLE 251 active, it
+reports NOCP pairs about 1 ms apart every ~40 ms on both handles. When the
+CI stream is audibly not continuous, the CI handle also shows host audio write
+gaps around 40 ms (and up to 80 ms), most of which resume immediately after a
+credit return. The HA handle stays at a 20 ms median. That pattern indicates the
+controller is serving each equal interval link only every other connection
+event and the host is then waiting for LE credits, rather than packet loss or a
+sender scheduling fault.
 
 ## Kernel note
 
