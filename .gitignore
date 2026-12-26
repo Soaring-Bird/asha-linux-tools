@@ -10,6 +10,7 @@ spapi_handshake/
 
 # Captures, logs, and decoded/private data
 *.btsnoop
+!examples/redacted/*.btsnoop
 *.log
 *.bin
 *.dec

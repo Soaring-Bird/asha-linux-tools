@@ -12,8 +12,11 @@ Linux. It contains userspace streaming and diagnostic tools.
 | `asha/asha_live_bridge.py` | Captures a PipeWire null-sink monitor, encodes G.722, and writes an ASHA transport with a credit-aware writer. Requires `--address`. |
 | `asha/g722_enc.c` | Small libavcodec helper that emits one 160-byte G.722 frame per 20 ms input frame with low latency. |
 | `asha/le_audio_play.sh` | LE Audio single-sink ASE workaround using BlueZ and PipeWire. Set `HA_ADDR` to the device address. |
+| `tools/le_link_tune.py` | Raw-HCI helper for PHY, connection interval, latency, connection event length, data length, and optional USB controller reset. |
 | `tools/check_inflight.py` | Standalone btsnoop analyzer for peak in-flight HCI ACL/ISO packets and NOCP gaps. |
 | `tools/check_cadence.py` | Standalone btsnoop analyzer for per handle ASHA audio TX gaps, paired NOCP completions, LE credit returns, and credit waits. |
+| `docs/le_audio_wireplumber.md` | Troubleshooting stale WirePlumber LE Audio BAP profiles after a bluetoothd restart. |
+| `examples/redacted/` | Redacted example btsnoop captures for `tools/check_cadence.py`. |
 
 ## Requirements
 
@@ -47,11 +50,19 @@ python3 asha/asha_live_bridge.py --address AA:BB:CC:DD:EE:FF \
 # LE Audio single-sink workaround
 HA_ADDR=AA:BB:CC:DD:EE:FF ./asha/le_audio_play.sh song.wav
 
+# Tune the LE link parameters for an ASHA device (requires root)
+sudo python3 tools/le_link_tune.py --address AA:BB:CC:DD:EE:FF --dry-run
+sudo python3 tools/le_link_tune.py --address AA:BB:CC:DD:EE:FF
+
+# Reset a Realtek 0bda:b86a USB Bluetooth controller (requires root)
+sudo python3 tools/le_link_tune.py --reset-controller
+
 # Analyze an HCI capture
 python3 tools/check_inflight.py capture.btsnoop
 
 # Analyze ASHA audio/NOCP/credit cadence
 python3 tools/check_cadence.py capture.btsnoop
+python3 tools/check_cadence.py examples/redacted/dual_ci_ha_dle251_2026-12-24_redacted.btsnoop
 ```
 
 The raw-HCI paths are local link-layer experiments, so treat them as optional
@@ -59,6 +70,19 @@ and verify the resulting parameters with `btmon` instead of assuming a request
 was applied. `--nucleus` is an empirical CI-oriented preset that requests a
 20 ms interval, latency 10, CE 3.75 ms, DLE 251, 2M PHY and a longer pre-roll.
 Other ASHA devices may need different flags.
+
+## Troubleshooting
+
+- If `bap-sink`, `bap-source`, or `bap-duplex` disappear after a `bluetoothd`
+  restart, restart user WirePlumber before reconnecting the device. See
+  [`docs/le_audio_wireplumber.md`](docs/le_audio_wireplumber.md).
+- If an ASHA stream becomes choppy or stops while host timing looks clean, try
+  resetting the USB Bluetooth controller with
+  `sudo python3 tools/le_link_tune.py --reset-controller`, then reconnect the
+  device and verify the link parameters with `btmon`.
+- The `le_link_tune.py` defaults are an empirical Nucleus 8 preset. Other ASHA
+  devices may need different values. Use `--dry-run` first, and confirm the
+  applied parameters in an HCI capture.
 
 ## Two link cadence diagnostics
 
