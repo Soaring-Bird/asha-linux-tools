@@ -5,6 +5,11 @@ This is a generic, sanitized helper for the experimental raw-HCI paths used by
 asha/asha_stream.py. It can also reset a Realtek USB Bluetooth controller by
 unbinding and rebinding its btusb interfaces.
 
+DLE requests are verified from the LE Data Length Change event payload: the
+script reports the negotiated Max TX octets/time and returns non-zero if the
+requested TX octets were not reached. An event-less Set Data Length request is
+reported as unverified rather than treated as success.
+
 Run with sudo for tuning or controller reset. The defaults match the empirical
 20 ms ASHA link preset used for the Nucleus 8, but every value is configurable.
 
@@ -19,6 +24,7 @@ Examples:
 import argparse
 import glob
 import os
+import select
 import struct
 import sys
 import time
@@ -151,6 +157,68 @@ def _retry_cmd(opcode, params, subevent, handle, label, tries=5, wait=1.0):
     return False
 
 
+def _wait_dle_event(handle, timeout):
+    """Wait for LE Data Length Change and return negotiated lengths, or None.
+
+    HCI LE Data Length Change payload:
+      handle, max_tx_octets, max_tx_time, max_rx_octets, max_rx_time
+    """
+    sock = a._hci_socket()
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        ready, _, _ = select.select([sock], [], [],
+                                    max(0.0, end - time.monotonic()))
+        if not ready:
+            break
+        packet = sock.recv(1024)
+        if (len(packet) < 14 or packet[0] != 0x04 or packet[1] != 0x3E or
+                packet[3] != 0x07):
+            continue
+        got_handle, tx_octets, tx_time, rx_octets, rx_time = (
+            struct.unpack_from("<HHHHH", packet, 4))
+        if got_handle == handle:
+            return tx_octets, tx_time, rx_octets, rx_time
+    return None
+
+
+def _set_dle(handle, requested_octets, requested_time, tries=5, wait=1.0):
+    """Request DLE and verify the negotiated TX octets from the LE event.
+
+    The HCI command completing successfully only means the controller accepted
+    the request. The peer/controller may negotiate a lower Max TX octet value,
+    so success requires the LE Data Length Change payload to report at least
+    the requested TX octets.
+    """
+    params = struct.pack("<HHH", handle, int(requested_octets),
+                         int(requested_time))
+    for attempt in range(tries):
+        try:
+            a.hci_cmd(0x2022, params)
+        except (Exception, SystemExit) as e:
+            print("  LE DLE h=0x%04x command error: %s" % (handle, e),
+                  flush=True)
+            time.sleep(0.2)
+            continue
+        event = _wait_dle_event(handle, wait)
+        if event is not None:
+            tx_octets, tx_time, rx_octets, rx_time = event
+            print("LE DLE h=0x%04x requested TX %d/%d; negotiated "
+                  "TX %d/%d RX %d/%d (attempt %d)" % (
+                      handle, requested_octets, requested_time,
+                      tx_octets, tx_time, rx_octets, rx_time, attempt + 1),
+                  flush=True)
+            if tx_octets < requested_octets:
+                print("  warning: negotiated TX octets %d is below requested %d"
+                      % (tx_octets, requested_octets), flush=True)
+                return False
+            return True
+        time.sleep(0.15)
+    print("LE DLE h=0x%04x requested TX %d/%d; no LE Data Length Change event "
+          "(negotiated value unverified)" % (
+              handle, requested_octets, requested_time), flush=True)
+    return False
+
+
 def _build_plan(args):
     interval_ms = float(args.interval_ms)
     latency = int(args.latency)
@@ -208,8 +276,9 @@ def _print_plan(address, hci, handles, plan):
         plan["ce_ms"], plan["ce_units"]), flush=True)
     print("supervision    : %.1f ms (%d units)" % (
         plan["timeout_ms"], plan["timeout_units"]), flush=True)
-    print("data length    : %d octets, TX time %d us" % (
-        plan["dle"], plan["tx_time_us"]), flush=True)
+    print("data length    : %d octets, TX time %d us "
+          "(verify negotiated value from LE Data Length Change)" % (
+              plan["dle"], plan["tx_time_us"]), flush=True)
 
 
 def _parse_handles(value):
@@ -306,9 +375,7 @@ def main():
                               plan["ce_ms"], handle)):
             all_ok = False
 
-        dle_params = struct.pack("<HHH", handle, plan["dle"], plan["tx_time_us"])
-        if not _retry_cmd(0x2022, dle_params, 0x07, handle,
-                          "LE DLE %d h=0x%04x" % (plan["dle"], handle)):
+        if not _set_dle(handle, plan["dle"], plan["tx_time_us"]):
             all_ok = False
     return 0 if all_ok else 1
 

@@ -7,6 +7,8 @@ Supports btmon monitor format (datalink 2001) and H4 format (1002).
 For each ACL handle carrying ASHA audio, reports:
   - host audio write gaps (including >25 ms and >50 ms stalls),
   - NOCP completion spacing, including paired completions ~1 ms apart,
+  - LE Data Length Change events (negotiated TX/RX octets and times),
+  - LE Connection Update Complete events,
   - LE Flow Control Credit returns for CID 0x0040,
   - how many >25 ms audio gaps resumed within 5 ms after a credit return.
 
@@ -71,6 +73,12 @@ def fmt_ms(value):
     return "n/a" if value is None else "%.1f" % value
 
 
+def fmt_rel(ts, first_ts):
+    if ts is None or first_ts is None:
+        return "n/a"
+    return "%.3fs" % ((ts - first_ts) / 1e6)
+
+
 def within_window(events, start, end):
     if start is None or end is None:
         return events
@@ -101,6 +109,8 @@ def main():
     audio_tx = defaultdict(list)
     nocp = defaultdict(list)
     credits = defaultdict(list)
+    dle_changes = defaultdict(list)
+    conn_updates = defaultdict(list)
     packets = 0
     first_ts = None
     last_ts = None
@@ -144,7 +154,23 @@ def main():
                 if count:
                     nocp[handle].append((ts, count))
 
-    handles = sorted(set(audio_tx) | set(nocp) | set(credits))
+        elif kind == "evt" and len(pkt) >= 3 and pkt[0] == 0x3E:
+            subevent = pkt[2]
+            if subevent == 0x07 and len(pkt) >= 13:
+                handle = struct.unpack_from("<H", pkt, 3)[0] & 0x0FFF
+                tx_octets, tx_time, rx_octets, rx_time = (
+                    struct.unpack_from("<HHHH", pkt, 5))
+                dle_changes[handle].append(
+                    (ts, tx_octets, tx_time, rx_octets, rx_time))
+            elif subevent == 0x03 and len(pkt) >= 12:
+                status = pkt[3]
+                handle = struct.unpack_from("<H", pkt, 4)[0] & 0x0FFF
+                interval, latency, timeout = struct.unpack_from("<HHH", pkt, 6)
+                conn_updates[handle].append(
+                    (ts, status, interval, latency, timeout))
+
+    handles = sorted(set(audio_tx) | set(nocp) | set(credits) |
+                     set(dle_changes) | set(conn_updates))
     if not handles:
         print("No ACL audio/NOCP/credit activity found.")
         return
@@ -186,6 +212,25 @@ def main():
                   len(active_nocp), len(nocp[handle]),
                   len(pair_gaps), len(long_gaps), fmt_ms(long_median),
                   fmt_ms(median(nocp_gaps))))
+        dle = dle_changes.get(handle, [])
+        if dle:
+            details = ", ".join(
+                "%s TX %d/%dus RX %d/%dus" % (
+                    fmt_rel(entry[0], first_ts), entry[1], entry[2],
+                    entry[3], entry[4]) for entry in dle)
+            print("  DLE changes: %d (%s)" % (len(dle), details))
+        else:
+            print("  DLE changes: none (requested DLE not verified in capture)")
+        updates = conn_updates.get(handle, [])
+        if updates:
+            details = ", ".join(
+                "%s status=0x%02x interval=%.2f ms lat=%d timeout=%d ms" % (
+                    fmt_rel(entry[0], first_ts), entry[1],
+                    entry[2] * 1.25, entry[3], entry[4] * 10)
+                for entry in updates)
+            print("  Connection updates: %d (%s)" % (len(updates), details))
+        else:
+            print("  Connection updates: none")
         print("  LE credits: %d returns / %d credits, "
               "gap median %s ms, max %s ms" % (
                   len(active_credits), credit_total, fmt_ms(credit_median),
