@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate a compact Realtek Bluetooth/ASHA diagnostic report.
 
-This collects host, adapter, firmware, and optional btsnoop cadence data so a
-Realtek Bluetooth or linux-bluetooth maintainer can diagnose a report without
-asking for a full environment dump.
+This collects host, adapter, firmware, and optional btsnoop cadence data so
+RTL8852BE-VT users with ASHA devices can compare runs and share reproducible
+details.
 
 The capture summary is produced by tools/check_cadence.py and reports handles,
 cadence, NOCP pairing, DLE, and credit waits. It does not print Bluetooth

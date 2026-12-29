@@ -1,0 +1,18 @@
+G.722 stream: 80000 bytes, 500 frames (10.00 s)
+ASHA transport: /org/bluez/hci2/dev_02_00_00_00_00_02/asha/fd1
+acquired fd=8 imtu=512 omtu=168 delay=100.0ms [/org/bluez/hci2/dev_02_00_00_00_00_02/asha/fd1]
+ASHA transport: /org/bluez/hci2/dev_02_00_00_00_00_03/asha/fd1
+acquired fd=10 imtu=512 omtu=167 delay=206.0ms [/org/bluez/hci2/dev_02_00_00_00_00_03/asha/fd1]
+requested LE PHY 2M (handle 0x0011) complete=True
+requested LE PHY 2M (handle 0x0010) complete=True
+requested LE connection interval 20.00 ms latency 10 CE 3.75 ms (handle 0x0011) complete=True
+requested LE connection interval 20.00 ms latency 10 CE 3.75 ms (handle 0x0010) complete=True
+requested LE data length TX octets=251 time=17040 (handle 0x0011) change=None
+requested LE data length TX octets=251 time=17040 (handle 0x0010) change=None
+pre-roll 0.60s (30 silence frames)
+sync: ci-device delay=100.0ms offset=106.0ms, ha-device delay=206.0ms offset=0.0ms
+streaming...
+progress [ha-device] seq=500 sent=500 dropped=0 retries=1
+progress [ci-device] seq=500 sent=500 dropped=0 retries=61
+DONE [/org/bluez/hci2/dev_02_00_00_00_00_02/asha/fd1] sent=500/500 dropped=0 retries=61 elapsed=9.98s max_gap=0.080 max_block=0.080 reanchors=0 gaps=[(90, 0.063, 2.44), (92, 0.04, 2.48), (94, 0.041, 2.52), (96, 0.039, 2.56), (98, 0.041, 2.6), (100, 0.04, 2.64), (102, 0.04, 2.68), (104, 0.039, 2.72), (106, 0.04, 2.76), (108, 0.04, 2.8)]
+DONE [/org/bluez/hci2/dev_02_00_00_00_00_03/asha/fd1] sent=500/500 dropped=0 retries=1 elapsed=9.98s max_gap=0.028 max_block=0.008 reanchors=0 gaps=[(490, 0.028, 10.41)]
