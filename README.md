@@ -4,6 +4,38 @@ This repository is a small public subset of an independent, own-device
 interoperability toolkit for **ASHA** (Audio Streaming for Hearing Aids) on
 Linux. It contains userspace streaming and diagnostic tools.
 
+## Reviewer quick start
+
+This repository is a focused RTL8852BE-VT ASHA firmware study. The short
+version:
+
+- Single-link ASHA audio is stable.
+- Two concurrent 20 ms ASHA links on one RTL8852BE-VT controller show paired
+  NOCP bursts about 39 ms apart and intermittent L2CAP credit stalls.
+- Firmware and link tuning can make a run look clean on the host while the
+  CI side still sounds jittery. No tested configuration made dual-link
+  streaming repeatable. The practical workaround is a second Bluetooth
+  controller.
+
+Read [`docs/firmware_findings_report.md`](docs/firmware_findings_report.md)
+and inspect the representative captures:
+
+```bash
+python3 tools/check_cadence.py examples/redacted/fw_A_06ebc65f_cold_dual_redacted.btsnoop
+python3 tools/check_cadence.py examples/redacted/fw_04d763f7_dual_tuned_run1_redacted.btsnoop
+python3 tools/check_cadence.py examples/redacted/fw_04d763f7_dual_tuned_run2_redacted.btsnoop
+```
+
+The first shows the unpaired 40 ms baseline. The second shows paired NOCPs
+around 39 ms with clean host timing. The third repeats the same tuned setup
+and shows CI gaps that resume after credit returns. See
+[`examples/redacted/README.md`](examples/redacted/README.md) for the charged
+music capture.
+
+The report's open questions target reviewers familiar with Linux Bluetooth
+and binaural ASHA, especially whether the kernel identifier-0 credit fix or
+the CE-length path changes these observations.
+
 ## Contents
 
 | Path | What it does |
@@ -13,10 +45,12 @@ Linux. It contains userspace streaming and diagnostic tools.
 | `asha/g722_enc.c` | Small libavcodec helper that emits one 160-byte G.722 frame per 20 ms input frame with low latency. |
 | `asha/le_audio_play.sh` | LE Audio single-sink ASE workaround using BlueZ and PipeWire. Set `HA_ADDR` to the device address. |
 | `tools/le_link_tune.py` | Raw-HCI helper for PHY, connection interval, latency, connection event length, data length, and optional USB controller reset. DLE is verified from the negotiated `LE Data Length Change` payload. |
+| `tools/dle_only.py` | Standalone raw-HCI DLE negotiation helper for explicit LE connection handles. |
 | `tools/check_inflight.py` | Standalone btsnoop analyzer for peak in-flight HCI ACL/ISO packets and NOCP gaps. |
 | `tools/check_cadence.py` | Standalone btsnoop analyzer for per handle ASHA audio TX gaps, paired NOCP completions, DLE changes, connection updates, LE credit returns, and credit waits. |
 | `docs/le_audio_wireplumber.md` | Troubleshooting stale WirePlumber LE Audio BAP profiles after a bluetoothd restart. |
-| `examples/redacted/` | Redacted example btsnoop captures for `tools/check_cadence.py`. |
+| `docs/firmware_findings_report.md` | RTL8852BE-VT firmware comparison findings, controls, redacted results, and recommendations. |
+| `examples/redacted/` | Redacted example and firmware-test btsnoop captures for `tools/check_cadence.py`. |
 
 ## Requirements
 
@@ -68,12 +102,23 @@ python3 tools/check_cadence.py examples/redacted/dual_ci_ha_dle251_2026-12-24_re
 The raw-HCI paths are local link-layer experiments, so treat them as optional
 and verify the resulting parameters with `btmon` instead of assuming a request
 was applied. `le_link_tune.py` reports the negotiated `Max TX octets` and time
-from `LE Data Length Change`; a successful `LE Set Data Length` command with no
+from `LE Data Length Change`. A successful `LE Set Data Length` command with no
 event is reported as unverified, and a request for 251 that negotiates 180 is
 reported as below the requested value and exits non-zero. `--nucleus` is an
 empirical CI-oriented preset that requests a 20 ms interval, latency 10,
 CE 3.75 ms, DLE 251, 2M PHY and a longer pre-roll. Other ASHA devices may need
 different flags.
+
+## Firmware comparison dataset
+
+The RTL8852BE-VT/ASHA firmware study is summarized in
+[`docs/firmware_findings_report.md`](docs/firmware_findings_report.md).
+The public dataset includes selected redacted link-layer captures in
+[`examples/redacted/`](examples/redacted/).
+
+All public Bluetooth addresses are replaced with placeholder addresses, and
+personal device names, host paths, and private identifiers are removed. Raw
+firmware binaries are not redistributed.
 
 ## Troubleshooting
 
@@ -109,23 +154,22 @@ sender scheduling fault.
 
 Long single-device streams can hit a separate Linux kernel issue in which
 `L2CAP_LE_CREDITS` PDUs with signalling identifier `0x00` are dropped. The
-upstream fix is bluetooth-next commit `215f422f72f0`; check that your kernel
-contains it. The `artu72/asha-binaural-linux` project has the related kernel
-and PipeWire patch work.
+upstream fix is bluetooth-next commit `215f422f72f0`. Check that your kernel
+contains it.
 
-## Related work and independent discovery
+## Related reports and projects
 
-The `L2CAP_LE_CREDITS` identifier-0 credit stall has also been documented
-independently in
-[artu72/asha-binaural-linux](https://github.com/artu72/asha-binaural-linux).
-We found the L2CAP behavior independently while testing a single ASHA device
-with this toolkit, and no code or data from that repository was used here. We
-do not claim to be first to report the kernel bug. That project is the right
-place for paired or binaural PipeWire and kernel patch work; this repository
-focuses on the userspace ASHA streamer and bridge plus HCI diagnostics.
-
-The kernel fix was merged upstream as bluetooth-next commit `215f422f72f0`.
-Credit goes to its author and the Bluetooth maintainers.
+- [BlueZ issue #3097](https://github.com/bluez/bluez/issues/3097) documents
+  ASHA Acquire/Release lifecycle and teardown failures. The reproducer is in
+  `asha/bluez_asha_lifecycle_repro.py`.
+- [linux-bluetooth: equal-interval multi-link LE scheduling on RTL8852BE-VT](https://lore.kernel.org/linux-bluetooth/CAL5LVLX+oKJssTbtHCrWOywGWX7EKm+OvbjqQh3w=2GY-LKirw@mail.gmail.com/T/#u)
+  is an earlier report on firmware `0x06ebc65f`. It describes alternating
+  20 ms slots, 40 ms per-link event periods, paired NOCP bursts with DLE 251,
+  and CI audio stutter. The firmware study here extends that report across
+  additional firmware images and link tuning.
+- [artu72/asha-binaural-linux](https://github.com/artu72/asha-binaural-linux)
+  provides binaural ASHA kernel and PipeWire fixes for other controllers and
+  lists RTL8852BE-VT as one device works, two do not.
 
 ## Scope and safety
 

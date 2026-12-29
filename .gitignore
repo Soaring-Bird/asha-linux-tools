@@ -6,12 +6,11 @@
 session_key*
 broadcast_key*
 atlas/
-spapi_handshake/
-
 # Captures, logs, and decoded/private data
 *.btsnoop
 !examples/redacted/*.btsnoop
 *.log
+!experiments/2026-12-29/redacted_logs/**/*.log
 *.bin
 *.dec
 *_decoded.json

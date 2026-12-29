@@ -100,7 +100,7 @@ def main():
     )
     parser.add_argument(
         "--address",
-        help="Bluetooth address or address substring, for example CC:89:6C:87:3D:07",
+        help="Bluetooth address or address substring, for example 02:00:00:00:00:03",
     )
     parser.add_argument("--path", help="Exact BlueZ ASHA transport path")
     parser.add_argument(
