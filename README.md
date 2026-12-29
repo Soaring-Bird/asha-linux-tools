@@ -1,13 +1,25 @@
 # ASHA Linux streaming and HCI diagnostics
 
-This repository is a small public subset of an independent, own-device
-interoperability toolkit for **ASHA** (Audio Streaming for Hearing Aids) on
-Linux. It contains userspace streaming and diagnostic tools.
+This repository collects ASHA interoperability findings and diagnostics for
+Linux. It contains userspace streaming tools, HCI diagnostics, and current
+findings.
 
 ## Reviewer quick start
 
-This repository is a focused RTL8852BE-VT ASHA firmware study. The short
-version:
+This repository currently covers a BlueZ ASHA lifecycle bug and an
+RTL8852BE-VT dual-link firmware study.
+
+### BlueZ ASHA lifecycle findings
+
+BlueZ 5.88 closes the ASHA L2CAP CoC before ACP STOP completes. A normal
+`MediaTransport1.Release()` produces ATT `Invalid PDU (0x04)` and the daemon
+log `Failed to send AudioControlPoint command: 4`. An immediate re-Acquire can
+return an empty reply, time out after 3 s, or leave later Acquire calls stuck
+in `NotAuthorized`. See
+[`docs/bluez_asha_lifecycle.md`](docs/bluez_asha_lifecycle.md) and
+[BlueZ issue #3097](https://github.com/bluez/bluez/issues/3097).
+
+### RTL8852BE-VT dual-link findings
 
 - Single-link ASHA audio is stable.
 - Two concurrent 20 ms ASHA links on one RTL8852BE-VT controller show paired
@@ -44,11 +56,13 @@ the CE-length path changes these observations.
 | `asha/asha_live_bridge.py` | Captures a PipeWire null-sink monitor, encodes G.722, and writes an ASHA transport with a credit-aware writer. Requires `--address`. |
 | `asha/g722_enc.c` | Small libavcodec helper that emits one 160-byte G.722 frame per 20 ms input frame with low latency. |
 | `asha/le_audio_play.sh` | LE Audio single-sink ASE workaround using BlueZ and PipeWire. Set `HA_ADDR` to the device address. |
+| `asha/bluez_asha_lifecycle_repro.py` | Reproducer for BlueZ ASHA Acquire/Release lifecycle failures. |
 | `tools/le_link_tune.py` | Raw-HCI helper for PHY, connection interval, latency, connection event length, data length, and optional USB controller reset. DLE is verified from the negotiated `LE Data Length Change` payload. |
 | `tools/dle_only.py` | Standalone raw-HCI DLE negotiation helper for explicit LE connection handles. |
 | `tools/check_inflight.py` | Standalone btsnoop analyzer for peak in-flight HCI ACL/ISO packets and NOCP gaps. |
 | `tools/check_cadence.py` | Standalone btsnoop analyzer for per handle ASHA audio TX gaps, paired NOCP completions, DLE changes, connection updates, LE credit returns, and credit waits. |
 | `docs/le_audio_wireplumber.md` | Troubleshooting stale WirePlumber LE Audio BAP profiles after a bluetoothd restart. |
+| `docs/bluez_asha_lifecycle.md` | BlueZ ASHA Acquire/Release lifecycle findings, root causes, and proposed fix. |
 | `docs/firmware_findings_report.md` | RTL8852BE-VT firmware comparison findings, controls, redacted results, and recommendations. |
 | `examples/redacted/` | Redacted example and firmware-test btsnoop captures for `tools/check_cadence.py`. |
 
