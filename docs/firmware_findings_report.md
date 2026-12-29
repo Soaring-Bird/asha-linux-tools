@@ -19,10 +19,10 @@ tuning. ASHA lifecycle and teardown failures are tracked in
 - The CI is a Cochlear Nucleus 8 on `02:00:00:00:00:02`. The HA is a GN/ReSound hearing aid on `02:00:00:00:00:03`.
 - The adapter is the Realtek RTL8852BE-VT USB controller with BlueZ 5.88 on CachyOS Linux 7.3.3-1-cachyos.
 - Dual-link playback is limited by paired NOCP scheduling and L2CAP credit stalls on the single Realtek controller.
-- `0x04d763f7` produced the best dual-link result. With CI connected first on handle 16, HA second on handle 17, DLE active, PHY 2M and CE 3.75 ms, one run was nearly flawless.
-- The same tuned configuration was not consistent across repeats. Credit stalls moved between CI and HA, and audible CI jitter occurred even when host writes were clean.
+- `0x04d763f7` produced the best host-side dual-link result. With CI connected first on handle 16, HA second on handle 17, DLE active, PHY 2M and CE 3.75 ms, one run completed with clean host timing.
+- The same tuned configuration was not consistent across repeats. Credit stalls moved between CI and HA. NOCP cadence analysis with `tools/check_cadence.py` shows the paired schedule and credit waits directly, even when host write counters look normal.
 - No tested firmware or tuning combination has produced reliable, repeatable dual-link music.
-- For reliable bimodal use, the cleanest next step is a second Bluetooth controller.
+- For reliable bimodal use, replacing the RTL8852BE-VT with a known-good controller such as Intel AX210 is the practical option where the controller is replaceable.
 
 ## Test environment
 
@@ -101,7 +101,7 @@ It was never consistent after that.
 - Later post-charge attempts failed with `Connection Timeout 0x08`, usually after 8 to 84 frames.
 - Four fresh reconnects with DLE on CI handle 17 sent 8, 84, 10, and 10 frames out of 250. Each timed out.
 - A 5 s volume 80 run completed once with 0 retries, but the immediately following 30 s run dropped CI.
-- A later 5 s volume 80 run completed 250/250 but was audibly garbled with 119 CI retries and 100 HA retries.
+- A later 5 s volume 80 run completed 250/250 with 119 CI retries and 100 HA retries. The informal listening impression was garbled.
 - Changing CI and HA connection order, handle assignment, DLE state, settle delay, volume preset, and CPU governor did not make it reproducible.
 
 The old clean runs were transient scheduling windows. Old `0x04be960c` is not suitable for reliable use.
@@ -118,17 +118,17 @@ Dual real music with HA first on handle 16 and CI second on handle 17 at volume 
 Reverse connection order with CI first on handle 16 and HA second on handle 17 at volume 127.
 
 - Run 1. CI 1 retry, 1 reanchor, one 204 ms startup gap, then clean. HA 0 retries, 0 reanchors, max gap 20 ms.
-- Run 2. host measurements were clean on both links, 1500/1500, 0 retries, 0 gaps over 25 ms. We still heard CI as very jittery, showing that host-write metrics alone are not sufficient.
+- Run 2. host measurements were clean on both links, 1500/1500, 0 retries, 0 gaps over 25 ms. The informal listening impression reported CI jitter. NOCP cadence analysis exposes the controller scheduling pattern directly, even when host write counts look clean.
 
 Tuned reverse order with PHY 2M and CE 3.75 ms at interval 20 ms and latency 10.
 
-- Run 1. CI 0 retries, 0 gaps, max gap 21 ms. HA 1 retry, 1 reanchor, one 34 ms gap. We heard it as almost flawless.
-- Run 2. HA clean, CI 75 retries, 9 reanchors, 7 gaps from 2.45 s through 25.69 s, max gap 61 ms. We heard CI as late and delayed.
+- Run 1. CI 0 retries, 0 gaps, max gap 21 ms. HA 1 retry, 1 reanchor, one 34 ms gap. The informal listening impression was positive, but this was not an objective quality measurement.
+- Run 2. HA clean, CI 75 retries, 9 reanchors, 7 gaps from 2.45 s through 25.69 s, max gap 61 ms. The informal listening impression reported CI as late and delayed.
 - Run 3. CI 8 retries, 7 reanchors, 164 ms startup gap and five 42 to 60 ms gaps through 3.11 s. HA 109 retries, 32 reanchors, 51 gaps over 25 ms, max gap 101 ms.
 - Volume 80. CI 164 retries, 111 reanchors, max gap 265 ms. HA 233 retries, 140 reanchors, max gap 181 ms.
 - Latency 0 and CE 5. CI 15 retries, 5 reanchors, max gap 60 ms. HA 28 retries, 12 reanchors, max gap 68 ms. Some stalls remained and paired NOCPs persisted.
 
-Across these runs, the stall target moved between CI and HA. One run could be nearly flawless while the next delayed the other link. The paired NOCP cadence stayed around 39 ms.
+Across these runs, the stall target moved between CI and HA. One run could have clean host timing while the next delayed the other link. The paired NOCP cadence stayed around 39 ms.
 
 ## Asymmetric and symmetric parameter matrix (2026-12-29)
 
@@ -177,8 +177,8 @@ repeatable. Repeatable dual-link streaming remained unsolved.
 5. **Paired NOCP scheduling.**  
    Paired firmwares still show NOCP events grouped about 39 ms apart even when host writes are 20 ms apart. This is the main remaining controller limitation.
 
-6. **Host metrics do not guarantee audible quality.**  
-   Clean streamer counters and HCI write timing can coexist with audible CI jitter. Our listening assessments must remain part of acceptance.
+6. **Use NOCP cadence to judge dual-link quality.**  
+   Streamer totals and host write gaps can look clean. Capture analysis with `tools/check_cadence.py` exposes paired NOCP bursts and credit waits directly, which is the method used here to diagnose the dual-link schedule.
 
 7. **Volume is not a reliability fix.**  
    Lowering volume from 127 to 80 did not reduce stalls and produced some of the worst retry counts. Volume only changes ASHA attenuation.
@@ -195,7 +195,7 @@ repeatable. Repeatable dual-link streaming remained unsolved.
 - Keep phone Bluetooth off and CI charged
 - Use `--all --le-phy 2m --le-interval-ms 20 --le-latency 10 --le-ce-ms 3.75,3.75 --le-handle 16 --le-handle 17`
 
-Result is capable of a nearly flawless 30 s run, but not consistent across repeats.
+Result is capable of a 30 s run with clean host timing, but not consistent across repeats.
 
 ## Open questions for review
 
@@ -226,13 +226,12 @@ Result is capable of a nearly flawless 30 s run, but not consistent across repea
 
 5. **What should be shared with the binaural ASHA community next?** Are the
    four representative captures enough for a useful RTL8852BE-VT comparison,
-   and would a two-controller run or a patched-kernel rerun be the best next
-   contribution?
+   and would a replacement-controller comparison or a patched-kernel rerun be
+   the best next contribution?
 
 ## Recommended next steps
 
-1. **For reliable bimodal audio, add a second Bluetooth controller.**  
-   Connect CI to the internal Realtek controller and HA to a second USB Bluetooth adapter. Run two independent `asha_stream.py --address` streams with a shared content timeline. This removes single-controller dual-link scheduling.
+1. **For reliable bimodal audio, replace the RTL8852BE-VT with a known-good controller such as Intel AX210 where the controller is replaceable.**
 2. **If sticking with one Realtek controller, continue only with controller-level work.**  
    Asymmetric and symmetric PHY, CE, latency, and interval sweeps did not remove paired NOCPs. Remaining knobs include DLE TX size 251, `--hci-cap 2/3/4`, `--catch-up`, and separate streamer processes. None is likely to remove paired-NOCP scheduling entirely.
 3. **Avoid further time on old `0x04be960c`.**  

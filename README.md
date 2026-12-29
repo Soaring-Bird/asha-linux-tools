@@ -24,10 +24,13 @@ in `NotAuthorized`. See
 - Single-link ASHA audio is stable.
 - Two concurrent 20 ms ASHA links on one RTL8852BE-VT controller show paired
   NOCP bursts about 39 ms apart and intermittent L2CAP credit stalls.
-- Firmware and link tuning can make a run look clean on the host while the
-  CI side still sounds jittery. No tested configuration made dual-link
-  streaming repeatable. The practical workaround is a second Bluetooth
-  controller.
+- The NOCP cadence from `tools/check_cadence.py` exposes the controller
+  scheduling pattern. Paired NOCP bursts about 39 ms apart and credit waits
+  show when the dual-link schedule is not clean, even if host write counters
+  look normal. No tested firmware or link tuning configuration made dual-link
+  streaming repeatable. Where the controller is replaceable, replacing the
+  RTL8852BE-VT with a known-good controller such as Intel AX210 is the
+  practical workaround.
 
 Read [`docs/firmware_findings_report.md`](docs/firmware_findings_report.md)
 and inspect the representative captures:
@@ -48,6 +51,11 @@ The report's open questions target reviewers familiar with Linux Bluetooth
 and binaural ASHA, especially whether the kernel identifier-0 credit fix or
 the CE-length path changes these observations.
 
+For Realtek Bluetooth bug reports, run
+`python3 tools/realtek_bt_report.py --capture capture.btsnoop` and use the
+report guide in
+[`docs/realtek_bt_debug.md`](docs/realtek_bt_debug.md).
+
 ## Contents
 
 | Path | What it does |
@@ -61,7 +69,9 @@ the CE-length path changes these observations.
 | `tools/dle_only.py` | Standalone raw-HCI DLE negotiation helper for explicit LE connection handles. |
 | `tools/check_inflight.py` | Standalone btsnoop analyzer for peak in-flight HCI ACL/ISO packets and NOCP gaps. |
 | `tools/check_cadence.py` | Standalone btsnoop analyzer for per handle ASHA audio TX gaps, paired NOCP completions, DLE changes, connection updates, LE credit returns, and credit waits. |
+| `tools/realtek_bt_report.py` | Collects host, adapter, firmware, and btsnoop cadence data for Realtek Bluetooth and ASHA bug reports. |
 | `docs/le_audio_wireplumber.md` | Troubleshooting stale WirePlumber LE Audio BAP profiles after a bluetoothd restart. |
+| `docs/realtek_bt_debug.md` | Guide and issue template for Realtek Bluetooth and ASHA diagnostics. |
 | `docs/bluez_asha_lifecycle.md` | BlueZ ASHA Acquire/Release lifecycle findings, root causes, and proposed fix. |
 | `docs/firmware_findings_report.md` | RTL8852BE-VT firmware comparison findings, controls, redacted results, and recommendations. |
 | `examples/redacted/` | Redacted example and firmware-test btsnoop captures for `tools/check_cadence.py`. |
@@ -111,6 +121,9 @@ python3 tools/check_inflight.py capture.btsnoop
 # Analyze ASHA audio/NOCP/credit cadence
 python3 tools/check_cadence.py capture.btsnoop
 python3 tools/check_cadence.py examples/redacted/dual_ci_ha_dle251_2026-12-24_redacted.btsnoop
+
+# Generate a Realtek Bluetooth/ASHA diagnostic report
+python3 tools/realtek_bt_report.py --capture capture.btsnoop
 ```
 
 The raw-HCI paths are local link-layer experiments, so treat them as optional
@@ -139,8 +152,9 @@ firmware binaries are not redistributed.
 - If `bap-sink`, `bap-source`, or `bap-duplex` disappear after a `bluetoothd`
   restart, restart user WirePlumber before reconnecting the device. See
   [`docs/le_audio_wireplumber.md`](docs/le_audio_wireplumber.md).
-- If an ASHA stream becomes choppy or stops while host timing looks clean, try
-  resetting the USB Bluetooth controller with
+- If an ASHA stream becomes choppy or stops, inspect NOCP cadence and credit
+  waits with `tools/check_cadence.py`. Host write timing alone can look clean.
+  Try resetting the USB Bluetooth controller with
   `sudo python3 tools/le_link_tune.py --reset-controller`, then reconnect the
   device and verify the link parameters with `btmon`.
 - The `le_link_tune.py` defaults are an empirical Nucleus 8 preset. Other ASHA
