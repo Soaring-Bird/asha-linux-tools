@@ -1,0 +1,121 @@
+Bluetooth monitor ver 5.88
+= Note: Linux version 7.3.3-1-cachyos (x86_64)                         0.332126
+= Note: Bluetooth subsystem version 2.22                               0.332130
+= New Index: 02:00:00:00:00:01 (Primary,USB,hci3)               [hci3] 0.332132
+= Open Index: 02:00:00:00:00:01                                 [hci3] 0.332133
+= Index Info: 02:00:00:00:00:01 (Realtek Semiconductor Corporation)  [hci3] 0.332134
+@ MGMT Open: bluetoothd (privileged) version 1.23             {0x0001} 0.332136
+< ACL: Handle 16 flags 0x00 dlen 18                          #1 [hci3] 1.320338
+      LE L2CAP: LE Connection Request (0x14) ident 27 len 10
+        PSM: 129 (0x0081)
+        Source CID: 64
+        MTU: 512
+        MPS: 247
+        Credits: 3
+@ MGMT Command: Load Connection Pa.. (0x0035) plen 17  {0x0001} [hci3] 1.320671
+        Parameters: 1
+        LE Address: 02:00:00:00:00:02 (Cochlear Limited)
+        Min connection interval: 16
+        Max connection interval: 16
+        Connection latency: 10 (0x000a)
+        Supervision timeout: 100
+@ MGMT Event: Command Complete (0x0001) plen 3         {0x0001} [hci3] 1.320689
+      Load Connection Parameters (0x0035) plen 0
+        Status: Success (0x00)
+< HCI Command: LE Connection Update (0x08|0x0013) plen 14    #2 [hci3] 1.320717
+        Handle: 16
+        Min connection interval: 20.00 msec (0x0010)
+        Max connection interval: 20.00 msec (0x0010)
+        Connection latency: 10 (0x000a)
+        Supervision timeout: 1000 msec (0x0064)
+        Min connection length: 0.000 msec (0x0000)
+        Max connection length: 0.000 msec (0x0000)
+> HCI Event: Command Status (0x0f) plen 4                    #3 [hci3] 1.322879
+      LE Connection Update (0x08|0x0013) ncmd 2 #2 (2.162 msec)
+        Status: Success (0x00)
+> HCI Event: Number of Completed Packets (0x13) plen 5       #4 [hci3] 1.442753
+        Num handles: 1
+        Handle: 16
+        Count: 1
+> ACL: Handle 16 flags 0x02 dlen 18                          #5 [hci3] 1.623716
+      LE L2CAP: LE Connection Response (0x15) ident 27 len 10
+        Destination CID: 64
+        MTU: 168
+        MPS: 168
+        Credits: 8
+        Result: Connection successful (0x0000)
+< ACL: Handle 16 flags 0x00 dlen 12                          #6 [hci3] 1.623913
+      ATT: Write Request (0x12) len 7
+        Handle: 0x0079
+          Data[5]:
+        01 01 00 00 00                                   .....           
+> HCI Event: Number of Completed Packets (0x13) plen 5       #7 [hci3] 1.681778
+        Num handles: 1
+        Handle: 16
+        Count: 1
+> ACL: Handle 16 flags 0x02 dlen 5                           #8 [hci3] 1.714330
+      ATT: Write Response (0x13) len 0
+> HCI Event: LE Meta Event (0x3e) plen 10                    #9 [hci3] 1.761744
+      LE Connection Update Complete (0x03)
+        Status: Success (0x00)
+        Handle: 16
+        Connection interval: 20.00 msec (0x0010)
+        Connection latency: 10 (0x000a)
+        Supervision timeout: 1000 msec (0x0064)
+> ACL: Handle 16 flags 0x02 dlen 8                          #10 [hci3] 1.761774
+      ATT: Handle Value Notification (0x1b) len 3
+        Handle: 0x007b
+          Data[1]:
+        00                                               .               
+< ACL: Handle 16 flags 0x00 dlen 8                          #11 [hci3] 1.763607
+      ATT: Write Request (0x12) len 3
+        Handle: 0x0079
+          Data[1]:
+        02                                               .               
+> HCI Event: Number of Completed Packets (0x13) plen 5      #12 [hci3] 1.782933
+        Num handles: 1
+        Handle: 16
+        Count: 1
+> ACL: Handle 16 flags 0x02 dlen 5                          #13 [hci3] 1.803722
+      ATT: Write Response (0x13) len 0
+> ACL: Handle 16 flags 0x02 dlen 8                          #14 [hci3] 1.823358
+      ATT: Handle Value Notification (0x1b) len 3
+        Handle: 0x007b
+          Data[1]:
+        00                                               .               
+< ACL: Handle 16 flags 0x00 dlen 12                         #15 [hci3] 1.823656
+      LE L2CAP: Disconnection Request (0x06) ident 28 len 4
+        Destination CID: 64
+        Source CID: 64
+> HCI Event: Number of Completed Packets (0x13) plen 5      #16 [hci3] 1.841760
+        Num handles: 1
+        Handle: 16
+        Count: 1
+> ACL: Handle 16 flags 0x02 dlen 12                         #17 [hci3] 1.863752
+      LE L2CAP: Disconnection Response (0x07) ident 28 len 4
+        Destination CID: 64
+        Source CID: 64
+> ACL: Handle 16 flags 0x02 dlen 16                         #18 [hci3] 2.823727
+      LE L2CAP: Connection Parameter Update Request (0x12) ident 4 len 8
+        Min interval: 16
+        Max interval: 24
+        Peripheral latency: 5
+        Timeout multiplier: 600
+< ACL: Handle 16 flags 0x00 dlen 10                         #19 [hci3] 2.823822
+      LE L2CAP: Connection Parameter Update Response (0x13) ident 4 len 2
+        Result: Connection Parameters accepted (0x0000)
+< HCI Command: LE Connection Update (0x08|0x0013) plen 14   #20 [hci3] 2.823860
+        Handle: 16
+        Min connection interval: 20.00 msec (0x0010)
+        Max connection interval: 30.00 msec (0x0018)
+        Connection latency: 5 (0x0005)
+        Supervision timeout: 6000 msec (0x0258)
+        Min connection length: 0.000 msec (0x0000)
+        Max connection length: 0.000 msec (0x0000)
+> HCI Event: Command Status (0x0f) plen 4                   #21 [hci3] 2.825759
+      LE Connection Update (0x08|0x0013) ncmd 2 #20 (1.899 msec)
+        Status: Success (0x00)
+> HCI Event: Number of Completed Packets (0x13) plen 5      #22 [hci3] 2.841771
+        Num handles: 1
+        Handle: 16
+        Count: 1

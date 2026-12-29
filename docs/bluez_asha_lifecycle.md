@@ -132,5 +132,12 @@ does not fix the Acquire failure paths.
 - Patched 1 s G.722 tone: 50/50 frames sent, 0 dropped, no daemon errors.
 - Patched Acquire/Release/disconnect: no `Missing ASHA set`.
 
-The redacted stock trace is attached to BlueZ issue #3097 and includes the
-failing exchange on both ASHA handles.
+Supporting excerpts are in
+[`examples/bluez/`](../examples/bluez/README.md):
+
+- `stock_journal_redacted.log` for the stock journal lines
+- `stock_cycle_redacted.btsnoop` for the failing exchange on both handles
+- `patched_async_stop_cycle_redacted.txt` for the STOP ordering after the fix
+- `patched_async_stop_stress.log` for the ten immediate Acquire/Release cycles
+
+The redacted stock trace is also attached to BlueZ issue #3097.

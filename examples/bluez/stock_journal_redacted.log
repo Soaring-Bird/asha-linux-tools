@@ -1,0 +1,19 @@
+# Stock BlueZ 5.88 bluetoothd journal excerpt (addresses redacted)
+# Host: 7.3.3-1-cachyos, hci3 Realtek RTL8852BE-VT
+Dec 24 18:16:31 cachy-laptop bluetoothd[2775998]: /org/bluez/hci3/dev_<redacted>/asha/fd1: fd(44) ready
+Dec 24 18:16:37 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:asha_acp_sent() Failed to send AudioControlPoint command: 4
+Dec 24 18:17:37 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:asha_acp_sent() Failed to send AudioControlPoint command: 4
+Dec 24 18:18:22 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:asha_acp_sent() Failed to send AudioControlPoint command: 4
+Dec 24 18:19:01 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:asha_acp_sent() Failed to send AudioControlPoint command: 4
+Dec 24 18:19:01 cachy-laptop bluetoothd[2775998]: profiles/audio/asha.c:connect_cb() connect to <redacted>: Connection refused (111)
+Dec 24 18:19:57 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:19:57 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:19:57 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:19:57 cachy-laptop bluetoothd[2775998]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:20:07 cachy-laptop bluetoothd[3059737]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:21:26 cachy-laptop bluetoothd[3059737]: /org/bluez/hci3/dev_<redacted>/asha/fd0: fd(43) ready
+Dec 24 18:21:26 cachy-laptop bluetoothd[3059737]: src/shared/asha.c:asha_acp_sent() Failed to send AudioControlPoint command: 4
+Dec 24 18:21:27 cachy-laptop bluetoothd[3059737]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:21:58 cachy-laptop bluetoothd[3059737]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:21:58 cachy-laptop bluetoothd[3059737]: src/shared/asha.c:update_asha_set() Missing ASHA set
+Dec 24 18:21:58 cachy-laptop bluetoothd[3059737]: src/shared/asha.c:update_asha_set() Missing ASHA set

@@ -74,6 +74,7 @@ report guide in
 | `docs/realtek_bt_debug.md` | Guide and issue template for Realtek Bluetooth and ASHA diagnostics. |
 | `docs/bluez_asha_lifecycle.md` | BlueZ ASHA Acquire/Release lifecycle findings, root causes, and proposed fix. |
 | `docs/firmware_findings_report.md` | RTL8852BE-VT firmware comparison findings, controls, redacted results, and recommendations. |
+| `examples/bluez/` | Redacted BlueZ ASHA lifecycle evidence, journal excerpt, and patched stress result. |
 | `examples/redacted/` | Redacted example and firmware-test btsnoop captures for `tools/check_cadence.py`. |
 
 ## Requirements

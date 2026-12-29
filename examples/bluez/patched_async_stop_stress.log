@@ -1,0 +1,10 @@
+cycle 0: acquire 301.9ms release 160.9ms
+cycle 1: acquire 99.6ms release 59.2ms
+cycle 2: acquire 99.9ms release 59.8ms
+cycle 3: acquire 120.4ms release 60.5ms
+cycle 4: acquire 100.1ms release 59.9ms
+cycle 5: acquire 98.9ms release 80.3ms
+cycle 6: acquire 99.7ms release 59.9ms
+cycle 7: acquire 140.1ms release 60.8ms
+cycle 8: acquire 119.2ms release 61.2ms
+cycle 9: acquire 99.8ms release 79.3ms
